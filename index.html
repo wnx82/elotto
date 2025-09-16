@@ -1,69 +1,176 @@
 <!DOCTYPE html>
 <html lang="fr">
-
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Générateur Euromillions & Lotto</title>
-    <link rel="stylesheet" href="style.css" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-        href="https://fonts.googleapis.com/css2?family=Lato:wght@100;300;400;700;900&family=Raleway:wght@100;200;300;400;500;600;700;800;900&display=swap"
-        rel="stylesheet" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Générateur Euromillions & Lotto</title>
+
+  <!-- CSS existant -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Lato:wght@100;300;400;700;900&family=Raleway:wght@100;200;300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+
+  <!-- Améliorations mineures de style pour le panneau de contrôle -->
+  <style>
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 12px;
+      align-items: end;
+      margin: 12px 0 20px;
+    }
+    @media (max-width: 640px) {
+      .toolbar {
+        grid-template-columns: 1fr 1fr;
+      }
+      .toolbar .toolbar-actions {
+        grid-column: 1 / -1;
+      }
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .control-group label {
+      font-size: .9rem;
+      opacity: .8;
+    }
+    .control-group select,
+    .control-group input[type="number"] {
+      padding: .5rem .6rem;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font: inherit;
+    }
+    .toolbar-actions button#button-42 {
+      padding: .65rem 1rem;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Petits détails visuels pour les zones de tirage */
+    .blocTop, .blocBottom {
+      position: relative;
+    }
+    .result-label {
+      font-size: .9rem;
+      opacity: .7;
+      margin: 8px 0 2px;
+    }
+    /* Au cas où ton style.css ne prévoit pas d’alignement */
+    .numerosEur, .numerosEurCompl, .numerosLotto {
+      min-height: 2.2rem;
+    }
+
+    /* Loader centré proprement */
+    .loader {
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .loader .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: .6;
+      animation: blink 1s infinite ease-in-out;
+    }
+    .loader .dot:nth-child(2) { animation-delay: .15s; }
+    .loader .dot:nth-child(3) { animation-delay: .30s; }
+    @keyframes blink { 0%, 80%, 100% {opacity: .2;} 40% {opacity: 1;} }
+
+    /* Accessibilité visuelle : focus */
+    :focus-visible {
+      outline: 2px solid #3b82f6;
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+  </style>
 </head>
 
 <body>
-    <div class="container">
-        <h1>Générateur
-            <bR><span>Euromillions & Lotto</span>
-        </h1>
-        <div class="date"></div>
+  <div class="container">
+    <header>
+      <h1>
+        Générateur
+        <br><span>Euromillions & Lotto</span>
+      </h1>
+      <p class="date" aria-live="polite"></p>
+    </header>
 
-        <div class="bloc">
-            <div class="blocTop">
-                <img src="ressources/euromillions-logo-primary-vertical.svg" alt="logo Euromillions"
-                    class="LottoImage" />
-                <p class="numerosEur"></p>
-                <p class="numerosEurCompl"></p>
+    <!-- Panneau de contrôle intégré -->
+    <section class="toolbar" aria-label="Panneau de contrôle des options">
+      <div class="control-group">
+        <label for="mode">Mode de génération</label>
+        <select id="mode" name="mode" aria-label="Mode de génération">
+          <option value="random">Aléatoire (pur)</option>
+          <option value="weighted">Pondéré (fréquences)</option>
+          <option value="excludeRecent">Exclure les N derniers</option>
+        </select>
+      </div>
 
-            </div>
-            <div class="blocMiddle">
-                <button id="button-42">Générer</button>
-            </div>
+      <div class="control-group">
+        <label for="excludeN">N récents à exclure</label>
+        <input id="excludeN" name="excludeN" type="number" min="1" step="1" value="10" aria-label="Nombre de tirages récents à exclure" />
+      </div>
 
+      <div class="toolbar-actions">
+        <button id="button-42" aria-label="Générer de nouveaux numéros">Générer</button>
+      </div>
+    </section>
 
-            <div class="loader">
-                <div class="dot"></div>
-                <div class="dot"></div>
-                <div class="dot"></div>
-            </div>
+    <main class="bloc" aria-live="polite">
+      <section class="blocTop" aria-labelledby="title-euro">
+        <img src="ressources/euromillions-logo-primary-vertical.svg" alt="Logo Euromillions" class="LottoImage" />
+        <h2 id="title-euro" class="visually-hidden">Résultats Euromillions</h2>
 
+        <p class="result-label">Numéros</p>
+        <p class="numerosEur"></p>
 
-            <div class="blocBottom">
-                <img src="ressources/lotto-logo-primary.svg" alt="logo Lotto" class="LottoImage" />
-                <p class="numerosLotto"></p>
+        <p class="result-label">Étoiles</p>
+        <p class="numerosEurCompl"></p>
+      </section>
 
-            </div>
-
+      <div class="blocMiddle">
+        <!-- Le loader sera affiché/masqué par JS -->
+        <div class="loader" role="status" aria-live="assertive" aria-label="Chargement">
+          <div class="dot"></div>
+          <div class="dot"></div>
+          <div class="dot"></div>
         </div>
+      </div>
 
+      <section class="blocBottom" aria-labelledby="title-lotto">
+        <img src="ressources/lotto-logo-primary.svg" alt="Logo Lotto" class="LottoImage" />
+        <h2 id="title-lotto" class="visually-hidden">Résultats Lotto</h2>
 
+        <p class="result-label">Numéros</p>
+        <p class="numerosLotto"></p>
+      </section>
+    </main>
 
+    <footer class="footer">
+      Spéciale dédicace à mon père Ghislain Vandermeulen né le 12/10/1954 et décédé le 16/02/2014<br>
+      Et à ma mère Anita Van Buren née le 02/07/1953 et décédée le 04/12/2021
+    </footer>
+  </div>
 
-        <div class="footer">
-            Spéciale dédicace à mon père Ghislain Vandermeulen né le 12/10/1954 et décédé le 16/02/2014 <br> Et à ma
-            mère Anita Van Buren née le 02/07/1953 et décédée le 04/12/2021
+  <!-- Message si JS désactivé -->
+  <noscript>
+    <p style="padding:12px; background:#fff3cd; border:1px solid #ffeeba; border-radius:8px;">
+      JavaScript est requis pour générer les numéros.
+    </p>
+  </noscript>
 
-        </div>
-
-    </div>
-
-
-
-
-    <script src="main.js"></script>
+  <!-- Ton script (version améliorée que je t’ai donnée) -->
+  <script src="main.js"></script>
 </body>
-
 </html>
