@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-        href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Raleway:wght@300;400;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&family=Raleway:wght@400;600;700;800;900&display=swap"
         rel="stylesheet" />
 </head>
 
@@ -30,8 +30,8 @@
         </header>
 
         <main class="container">
-            <section class="card control-card">
-                <div class="control-group">
+            <section class="card control-card" aria-label="Panneau de contrôle des options">
+                <div class="control-group game-control">
                     <fieldset class="game-switch">
                         <legend>Choix du jeu</legend>
                         <div class="switch-options">
@@ -50,17 +50,34 @@
                         </div>
                     </fieldset>
                 </div>
+
+                <div class="control-group">
+                    <label for="mode">Mode EuroMillions</label>
+                    <select id="mode" name="mode">
+                        <option value="random">Aléatoire</option>
+                        <option value="weighted">Pondéré</option>
+                        <option value="excludeRecent">Sans récents</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="excludeN">N récents</label>
+                    <input id="excludeN" name="excludeN" type="number" min="1" step="1" value="10" />
+                </div>
+
                 <div class="buttons-row">
                     <button id="generateBtn" class="primary-btn" type="button">Générer</button>
                     <button id="copyBtn" class="secondary-btn" type="button" disabled>Copier</button>
                 </div>
+
                 <div class="status">
                     <span class="date" aria-live="polite"></span>
-                    <span class="message">Les numéros sont générés aléatoirement. Jouez avec responsabilité.</span>
+                    <span class="message" aria-live="polite">Les numéros sont générés aléatoirement. Jouez avec
+                        responsabilité.</span>
                 </div>
             </section>
 
-            <section class="result-grid">
+            <section class="result-grid" aria-live="polite">
                 <article class="card result-card" id="euromillionsCard">
                     <div class="card-header">
                         <img src="ressources/euromillions-logo-primary-vertical.svg" alt="Logo EuroMillions"
@@ -90,19 +107,23 @@
                 </article>
             </section>
 
-            <div class="loader hidden" id="loader" aria-hidden="true">
+            <div class="loader hidden" id="loader" role="status" aria-live="assertive" aria-label="Chargement">
                 <div class="dot"></div>
                 <div class="dot"></div>
                 <div class="dot"></div>
             </div>
 
             <section class="footer-card">
-                <p class="disclaimer">Astuce : chaque tirage est totalement aléatoire. Ce générateur sert uniquement
-                    de source d'inspiration.</p>
+                <p class="disclaimer">Astuce : le mode pondéré utilise l'historique EuroMillions 2016-2025 comme source
+                    d'inspiration.</p>
                 <p class="dedication">Spéciale dédicace à Ghislain Vandermeulen et Anita Van Buren.</p>
             </section>
         </main>
     </div>
+
+    <noscript>
+        <p class="noscript">JavaScript est requis pour générer les numéros.</p>
+    </noscript>
 
     <script src="main.js"></script>
 </body>

@@ -1,10 +1,7 @@
 :root {
     color-scheme: dark;
     --bg: #08111d;
-    --bg-raised: #0d1b2b;
     --surface: rgba(10, 22, 36, 0.9);
-    --surface-soft: rgba(255, 255, 255, 0.06);
-    --surface-strong: rgba(255, 255, 255, 0.12);
     --accent: #ff8a2a;
     --accent-strong: #ffbd4a;
     --blue: #2563eb;
@@ -37,11 +34,14 @@ body {
 }
 
 button,
-input {
+input,
+select {
     font: inherit;
 }
 
 button:focus-visible,
+select:focus-visible,
+input:focus-visible,
 input:focus-visible + span {
     outline: 3px solid rgba(255, 189, 74, 0.7);
     outline-offset: 3px;
@@ -87,9 +87,9 @@ h1 span {
 .hero-text {
     max-width: 42rem;
     margin: 20px 0 0;
-    line-height: 1.7;
     color: var(--muted);
     font-size: clamp(1rem, 2vw, 1.14rem);
+    line-height: 1.7;
 }
 
 .hero-art {
@@ -149,12 +149,14 @@ h1 span {
 
 .control-card {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 18px;
+    grid-template-columns: minmax(280px, 1fr) minmax(170px, 0.42fr) minmax(120px, 0.26fr) auto;
+    gap: 16px;
     align-items: end;
 }
 
 .control-group {
+    display: grid;
+    gap: 10px;
     min-width: 0;
 }
 
@@ -164,12 +166,13 @@ fieldset {
     padding: 0;
 }
 
-legend {
-    margin-bottom: 10px;
+legend,
+.control-group label {
+    margin: 0;
     padding: 0;
+    color: var(--muted);
     font-size: 0.86rem;
     font-weight: 700;
-    color: var(--muted);
 }
 
 .switch-options {
@@ -201,7 +204,7 @@ legend {
     border-radius: 6px;
     color: var(--muted);
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 800;
     text-align: center;
     transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
@@ -216,18 +219,44 @@ legend {
     color: var(--text);
 }
 
+.switch-option:hover input:checked + span {
+    color: #0d1b2b;
+}
+
+select,
+input[type='number'] {
+    width: 100%;
+    min-height: 58px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    padding: 0 14px;
+    font-weight: 800;
+}
+
+select option {
+    color: #0d1b2b;
+}
+
+select:disabled,
+input:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+}
+
 .buttons-row {
     display: grid;
-    grid-template-columns: repeat(2, minmax(118px, 1fr));
+    grid-template-columns: repeat(2, minmax(108px, 1fr));
     gap: 10px;
 }
 
 button {
-    min-height: 56px;
+    min-height: 58px;
     border: 0;
     border-radius: 8px;
     padding: 14px 18px;
-    font-weight: 800;
+    font-weight: 900;
     cursor: pointer;
     transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
@@ -238,6 +267,11 @@ button:hover:not(:disabled) {
 
 button:active:not(:disabled) {
     transform: translateY(0);
+}
+
+button:disabled {
+    opacity: 0.62;
+    cursor: not-allowed;
 }
 
 .primary-btn {
@@ -252,11 +286,6 @@ button:active:not(:disabled) {
     color: var(--text);
 }
 
-.secondary-btn:disabled {
-    opacity: 0.48;
-    cursor: not-allowed;
-}
-
 .status {
     grid-column: 1 / -1;
     display: flex;
@@ -269,7 +298,7 @@ button:active:not(:disabled) {
 
 .date {
     color: var(--text);
-    font-weight: 700;
+    font-weight: 800;
 }
 
 .result-grid {
@@ -319,7 +348,7 @@ button:active:not(:disabled) {
 .game-label {
     margin: 0;
     font-size: 1.18rem;
-    font-weight: 800;
+    font-weight: 900;
 }
 
 .game-subtitle {
@@ -409,7 +438,17 @@ button:active:not(:disabled) {
 
 .dedication {
     color: #f5f7fb;
-    font-weight: 700;
+    font-weight: 800;
+}
+
+.noscript {
+    max-width: 1040px;
+    margin: 18px auto 0;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff3cd;
+    color: #111827;
 }
 
 @keyframes bounce {
@@ -439,6 +478,17 @@ button:active:not(:disabled) {
     }
 }
 
+@media (max-width: 980px) {
+    .control-card {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .game-control,
+    .buttons-row {
+        grid-column: 1 / -1;
+    }
+}
+
 @media (max-width: 760px) {
     body {
         background-attachment: scroll;
@@ -453,24 +503,24 @@ button:active:not(:disabled) {
         justify-self: start;
         width: 172px;
     }
-
-    .control-card {
-        grid-template-columns: 1fr;
-    }
-
-    .buttons-row {
-        grid-template-columns: 1fr 1fr;
-    }
 }
 
 @media (max-width: 520px) {
+    .control-card,
     .switch-options,
     .buttons-row {
         grid-template-columns: 1fr;
     }
 
+    .game-control,
+    .buttons-row {
+        grid-column: auto;
+    }
+
     .switch-option span,
-    button {
+    button,
+    select,
+    input[type='number'] {
         min-height: 48px;
     }
 

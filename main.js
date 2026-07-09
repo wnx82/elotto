@@ -1,8 +1,12 @@
+const DATA_URL = './euromillions_2016-2025.json';
+
 const generateBtn = document.getElementById('generateBtn');
 const copyBtn = document.getElementById('copyBtn');
 const loader = document.getElementById('loader');
 const labelDate = document.querySelector('.date');
 const message = document.querySelector('.message');
+const modeSelect = document.getElementById('mode');
+const excludeInput = document.getElementById('excludeN');
 const euroCard = document.getElementById('euromillionsCard');
 const lottoCard = document.getElementById('lottoCard');
 const euroNumbersContainer = document.getElementById('euroNumbers');
@@ -12,6 +16,8 @@ const lottoNumbersContainer = document.getElementById('lottoNumbers');
 const defaultMessage = 'Les numéros sont générés aléatoirement. Jouez avec responsabilité.';
 let lastResults = null;
 let messageTimeout = null;
+let draws = [];
+let frequencies = null;
 
 const gameConfig = {
   euro: { main: { min: 1, max: 50, count: 5 }, stars: { min: 1, max: 12, count: 2 } },
@@ -34,15 +40,104 @@ function getRandomInteger(min, max) {
     return min + (value % range);
   }
 
-  return Math.floor(Math.random() * (max - min + 1)) + min;
+  return Math.floor(Math.random() * range) + min;
 }
 
-function getUniqueNumbers(min, max, count) {
+function getUniqueNumbers(min, max, count, excludeSet = new Set()) {
   const numbers = new Set();
-  while (numbers.size < count) {
-    numbers.add(getRandomInteger(min, max));
+  const availableCount = max - min + 1 - excludeSet.size;
+
+  if (availableCount < count) {
+    return getUniqueNumbers(min, max, count);
   }
+
+  while (numbers.size < count) {
+    const value = getRandomInteger(min, max);
+    if (!excludeSet.has(value)) {
+      numbers.add(value);
+    }
+  }
+
   return [...numbers].sort((a, b) => a - b);
+}
+
+function getWeightedNumbers(min, max, count, weightsMap, excludeSet = new Set()) {
+  const pool = [];
+
+  for (let value = min; value <= max; value += 1) {
+    if (!excludeSet.has(value)) {
+      const weight = (weightsMap.get(value) || 0) + 1;
+      for (let index = 0; index < weight; index += 1) {
+        pool.push(value);
+      }
+    }
+  }
+
+  const numbers = new Set();
+  while (numbers.size < count && pool.length > 0) {
+    const index = getRandomInteger(0, pool.length - 1);
+    const value = pool[index];
+    numbers.add(value);
+
+    for (let poolIndex = pool.length - 1; poolIndex >= 0; poolIndex -= 1) {
+      if (pool[poolIndex] === value) {
+        pool.splice(poolIndex, 1);
+      }
+    }
+  }
+
+  if (numbers.size < count) {
+    const extraNumbers = getUniqueNumbers(min, max, count - numbers.size, new Set([...excludeSet, ...numbers]));
+    extraNumbers.forEach((value) => numbers.add(value));
+  }
+
+  return [...numbers].sort((a, b) => a - b);
+}
+
+function computeFrequencies(history) {
+  const numbers = new Map();
+  const stars = new Map();
+
+  history.forEach((draw) => {
+    draw.numbers.forEach((value) => numbers.set(value, (numbers.get(value) || 0) + 1));
+    draw.stars.forEach((value) => stars.set(value, (stars.get(value) || 0) + 1));
+  });
+
+  return { numbers, stars };
+}
+
+async function loadHistory() {
+  if (draws.length > 0) {
+    return;
+  }
+
+  const response = await fetch(DATA_URL, { cache: 'no-store' });
+  if (!response.ok) {
+    throw new Error(`Historique indisponible (${response.status})`);
+  }
+
+  const data = await response.json();
+  if (!Array.isArray(data)) {
+    throw new Error('Format historique inattendu');
+  }
+
+  draws = data
+    .filter((draw) => draw?.date && Array.isArray(draw.numbers) && Array.isArray(draw.stars))
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+  frequencies = computeFrequencies(draws);
+}
+
+function getRecentExclusions(count) {
+  const numbers = new Set();
+  const stars = new Set();
+  const recentDraws = draws.slice(0, Math.min(count, draws.length));
+
+  recentDraws.forEach((draw) => {
+    draw.numbers.forEach((value) => numbers.add(value));
+    draw.stars.forEach((value) => stars.add(value));
+  });
+
+  return { numbers, stars };
 }
 
 function renderBallList(container, numbers, className) {
@@ -61,7 +156,7 @@ function renderBallList(container, numbers, className) {
 
 function updateDate() {
   const now = new Date();
-  labelDate.textContent = now.toLocaleString('fr-FR', {
+  labelDate.textContent = now.toLocaleString('fr-BE', {
     dateStyle: 'long',
     timeStyle: 'short',
   });
@@ -75,18 +170,48 @@ function getSelectedGame() {
   return document.querySelector('input[name="gameType"]:checked').value;
 }
 
-function renderEuroMillions() {
-  const main = getUniqueNumbers(gameConfig.euro.main.min, gameConfig.euro.main.max, gameConfig.euro.main.count);
-  const stars = getUniqueNumbers(gameConfig.euro.stars.min, gameConfig.euro.stars.max, gameConfig.euro.stars.count);
+function getMode() {
+  return modeSelect.value;
+}
+
+function getExcludeCount() {
+  return Math.max(1, Number.parseInt(excludeInput.value || '10', 10));
+}
+
+async function generateEuroMillions() {
+  const mode = getMode();
+  const config = gameConfig.euro;
+  let excludedNumbers = new Set();
+  let excludedStars = new Set();
+
+  if (mode !== 'random') {
+    await loadHistory();
+  }
+
+  if (mode === 'excludeRecent') {
+    const exclusions = getRecentExclusions(getExcludeCount());
+    excludedNumbers = exclusions.numbers;
+    excludedStars = exclusions.stars;
+  }
+
+  const main =
+    mode === 'weighted'
+      ? getWeightedNumbers(config.main.min, config.main.max, config.main.count, frequencies.numbers, excludedNumbers)
+      : getUniqueNumbers(config.main.min, config.main.max, config.main.count, excludedNumbers);
+  const stars =
+    mode === 'weighted'
+      ? getWeightedNumbers(config.stars.min, config.stars.max, config.stars.count, frequencies.stars, excludedStars)
+      : getUniqueNumbers(config.stars.min, config.stars.max, config.stars.count, excludedStars);
 
   renderBallList(euroNumbersContainer, main, 'main');
   renderBallList(euroStarsContainer, stars, 'star');
 
-  return { label: 'EuroMillions', main, stars };
+  return { label: 'EuroMillions', main, stars, mode };
 }
 
-function renderLotto() {
-  const main = getUniqueNumbers(gameConfig.lotto.main.min, gameConfig.lotto.main.max, gameConfig.lotto.main.count);
+function generateLotto() {
+  const config = gameConfig.lotto.main;
+  const main = getUniqueNumbers(config.min, config.max, config.count);
 
   renderBallList(lottoNumbersContainer, main, 'main');
 
@@ -98,6 +223,12 @@ function updateVisibility(selectedGame) {
   lottoCard.classList.toggle('hidden', selectedGame === 'euro');
 }
 
+function updateEuroModeAvailability(selectedGame) {
+  const euroDisabled = selectedGame === 'lotto';
+  modeSelect.disabled = euroDisabled;
+  excludeInput.disabled = euroDisabled || modeSelect.value !== 'excludeRecent';
+}
+
 function updateMessage(text, isTemporary = false) {
   message.textContent = text;
   clearTimeout(messageTimeout);
@@ -105,23 +236,24 @@ function updateMessage(text, isTemporary = false) {
   if (isTemporary) {
     messageTimeout = setTimeout(() => {
       message.textContent = defaultMessage;
-    }, 2200);
+    }, 2400);
   }
 }
 
-function generateCombination() {
+async function generateCombination() {
   const selectedGame = getSelectedGame();
   updateDate();
   updateVisibility(selectedGame);
+  updateEuroModeAvailability(selectedGame);
 
   const results = {};
 
   if (selectedGame === 'both' || selectedGame === 'euro') {
-    results.euro = renderEuroMillions();
+    results.euro = await generateEuroMillions();
   }
 
   if (selectedGame === 'both' || selectedGame === 'lotto') {
-    results.lotto = renderLotto();
+    results.lotto = generateLotto();
   }
 
   lastResults = results;
@@ -129,18 +261,24 @@ function generateCombination() {
   updateMessage('Combinaison prête. Vous pouvez la copier.', true);
 }
 
-function handleGenerate() {
+async function handleGenerate() {
   setLoader(true);
   copyBtn.disabled = true;
   generateBtn.disabled = true;
   generateBtn.textContent = 'Tirage...';
 
-  setTimeout(() => {
-    generateCombination();
+  try {
+    await generateCombination();
+  } catch (error) {
+    console.error(error);
+    updateMessage("Impossible d'utiliser l'historique. Mode aléatoire appliqué.", true);
+    modeSelect.value = 'random';
+    await generateCombination();
+  } finally {
     setLoader(false);
     generateBtn.disabled = false;
     generateBtn.textContent = 'Générer';
-  }, 250);
+  }
 }
 
 function formatClipboardText() {
@@ -176,7 +314,11 @@ async function copyResults() {
 function init() {
   generateBtn.addEventListener('click', handleGenerate);
   copyBtn.addEventListener('click', copyResults);
-  generateCombination();
+  modeSelect.addEventListener('change', () => updateEuroModeAvailability(getSelectedGame()));
+  document.querySelectorAll('input[name="gameType"]').forEach((input) => {
+    input.addEventListener('change', () => updateEuroModeAvailability(getSelectedGame()));
+  });
+  handleGenerate();
 }
 
 init();
