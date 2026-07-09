@@ -1,91 +1,182 @@
-console.log("EuroMillions & Lotto");
-console.log("--------------------");
+const generateBtn = document.getElementById('generateBtn');
+const copyBtn = document.getElementById('copyBtn');
+const loader = document.getElementById('loader');
+const labelDate = document.querySelector('.date');
+const message = document.querySelector('.message');
+const euroCard = document.getElementById('euromillionsCard');
+const lottoCard = document.getElementById('lottoCard');
+const euroNumbersContainer = document.getElementById('euroNumbers');
+const euroStarsContainer = document.getElementById('euroStars');
+const lottoNumbersContainer = document.getElementById('lottoNumbers');
 
-const ListNum = [];
-const ListNumComplementaires = [];
+const defaultMessage = 'Les numéros sont générés aléatoirement. Jouez avec responsabilité.';
+let lastResults = null;
+let messageTimeout = null;
 
-const button = document.querySelector("button");
-const numerosEur = document.querySelector(".numerosEur");
-const numerosEurCompl = document.querySelector(".numerosEurCompl");
-const numerosLotto = document.querySelector(".numerosLotto");
-const loader = document.querySelector(".loader");
-const labeldate = document.querySelector(".date");
+const gameConfig = {
+  euro: { main: { min: 1, max: 50, count: 5 }, stars: { min: 1, max: 12, count: 2 } },
+  lotto: { main: { min: 1, max: 45, count: 6 } },
+};
 
-loader.style.display = "none";
+function getRandomInteger(min, max) {
+  const range = max - min + 1;
 
-button.addEventListener("click", Generate);
+  if (window.crypto?.getRandomValues) {
+    const values = new Uint32Array(1);
+    const limit = Math.floor(0x100000000 / range) * range;
+    let value;
 
-function getRandomNumber(min, max) {
-  return Math.round(Math.random() * (max - min) + min);
+    do {
+      window.crypto.getRandomValues(values);
+      value = values[0];
+    } while (value >= limit);
+
+    return min + (value % range);
+  }
+
+  return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-const date = new Date().getFullYear();
-console.log(date);
+function getUniqueNumbers(min, max, count) {
+  const numbers = new Set();
+  while (numbers.size < count) {
+    numbers.add(getRandomInteger(min, max));
+  }
+  return [...numbers].sort((a, b) => a - b);
+}
 
-function Generate() {
-  var date = new Date();
-  var current_date =
-    date.getDate() + "-" + (date.getMonth() + 1) + "-" + date.getFullYear();
-  labeldate.textContent = current_date;
-  numerosEur.textContent = "";
+function renderBallList(container, numbers, className) {
+  const fragment = document.createDocumentFragment();
 
-  loader.style.display = "flex";
-  //EuroMillions
-  ListNum.splice(0, ListNum.length);
-  ListNumComplementaires.splice(0, ListNumComplementaires.length);
-  ListNumComplementaires;
-  while (ListNum.length < 5) {
-    numero = getRandomNumber(1, 50);
-    if (!ListNum.includes(numero)) {
-      ListNum.push(numero);
-    }
+  numbers.forEach((value, index) => {
+    const ball = document.createElement('span');
+    ball.className = `ball ${className}`;
+    ball.textContent = String(value).padStart(2, '0');
+    ball.style.animationDelay = `${index * 35}ms`;
+    fragment.appendChild(ball);
+  });
+
+  container.replaceChildren(fragment);
+}
+
+function updateDate() {
+  const now = new Date();
+  labelDate.textContent = now.toLocaleString('fr-FR', {
+    dateStyle: 'long',
+    timeStyle: 'short',
+  });
+}
+
+function setLoader(visible) {
+  loader.classList.toggle('hidden', !visible);
+}
+
+function getSelectedGame() {
+  return document.querySelector('input[name="gameType"]:checked').value;
+}
+
+function renderEuroMillions() {
+  const main = getUniqueNumbers(gameConfig.euro.main.min, gameConfig.euro.main.max, gameConfig.euro.main.count);
+  const stars = getUniqueNumbers(gameConfig.euro.stars.min, gameConfig.euro.stars.max, gameConfig.euro.stars.count);
+
+  renderBallList(euroNumbersContainer, main, 'main');
+  renderBallList(euroStarsContainer, stars, 'star');
+
+  return { label: 'EuroMillions', main, stars };
+}
+
+function renderLotto() {
+  const main = getUniqueNumbers(gameConfig.lotto.main.min, gameConfig.lotto.main.max, gameConfig.lotto.main.count);
+
+  renderBallList(lottoNumbersContainer, main, 'main');
+
+  return { label: 'Lotto', main };
+}
+
+function updateVisibility(selectedGame) {
+  euroCard.classList.toggle('hidden', selectedGame === 'lotto');
+  lottoCard.classList.toggle('hidden', selectedGame === 'euro');
+}
+
+function updateMessage(text, isTemporary = false) {
+  message.textContent = text;
+  clearTimeout(messageTimeout);
+
+  if (isTemporary) {
+    messageTimeout = setTimeout(() => {
+      message.textContent = defaultMessage;
+    }, 2200);
+  }
+}
+
+function generateCombination() {
+  const selectedGame = getSelectedGame();
+  updateDate();
+  updateVisibility(selectedGame);
+
+  const results = {};
+
+  if (selectedGame === 'both' || selectedGame === 'euro') {
+    results.euro = renderEuroMillions();
   }
 
-  //ListNum.substring(0, str.length - 1);
-  while (ListNumComplementaires.length < 2) {
-    numero = getRandomNumber(1, 12);
-    if (!ListNumComplementaires.includes(numero)) {
-      ListNumComplementaires.push(numero);
-    }
+  if (selectedGame === 'both' || selectedGame === 'lotto') {
+    results.lotto = renderLotto();
   }
 
-  ListNum.sort(compareNumbers);
-  ListNumComplementaires.sort(compareNumbers);
-  console.log(
-    "Liste des Numéros pour l'Euro Millions : [" +
-      ListNum +
-      "]  [" +
-      ListNumComplementaires +
-      "]"
-  );
+  lastResults = results;
+  copyBtn.disabled = false;
+  updateMessage('Combinaison prête. Vous pouvez la copier.', true);
+}
 
-  //ListNum.forEach(element => console.log(element));
-
-  //ListNum.forEach(e => numerosEur.textContent += e + " / ");
-  numerosEur.textContent = ListNum;
-  numerosEurCompl.textContent = ListNumComplementaires;
-
-  //Lotto
-  //reset
-  ListNum.splice(0, ListNum.length);
-
-  while (ListNum.length < 6) {
-    numero = getRandomNumber(1, 45);
-    if (!ListNum.includes(numero)) {
-      ListNum.push(numero);
-    }
-  }
-  ListNum.sort(compareNumbers);
-  console.log("Liste des Numéros pour le lotto : [" + ListNum + "]");
-
-  numerosLotto.textContent = ListNum;
+function handleGenerate() {
+  setLoader(true);
+  copyBtn.disabled = true;
+  generateBtn.disabled = true;
+  generateBtn.textContent = 'Tirage...';
 
   setTimeout(() => {
-    loader.style.display = "none";
-  }, "250");
+    generateCombination();
+    setLoader(false);
+    generateBtn.disabled = false;
+    generateBtn.textContent = 'Générer';
+  }, 250);
 }
 
-//Tri des nombres
-function compareNumbers(a, b) {
-  return a - b;
+function formatClipboardText() {
+  if (!lastResults) {
+    return '';
+  }
+
+  const lines = [];
+  if (lastResults.euro) {
+    lines.push(`EuroMillions : ${lastResults.euro.main.join(' ')} + ${lastResults.euro.stars.join(' ')}`);
+  }
+  if (lastResults.lotto) {
+    lines.push(`Lotto : ${lastResults.lotto.main.join(' ')}`);
+  }
+
+  return lines.join('\n');
 }
+
+async function copyResults() {
+  const text = formatClipboardText();
+  if (!text) {
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(text);
+    updateMessage('Résultats copiés dans le presse-papiers.', true);
+  } catch (error) {
+    updateMessage('Impossible de copier automatiquement. Sélectionnez et copiez manuellement.', true);
+  }
+}
+
+function init() {
+  generateBtn.addEventListener('click', handleGenerate);
+  copyBtn.addEventListener('click', copyResults);
+  generateCombination();
+}
+
+init();

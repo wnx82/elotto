@@ -7,61 +7,102 @@
     <title>Générateur Euromillions & Lotto</title>
     <link rel="stylesheet" href="style.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-        href="https://fonts.googleapis.com/css2?family=Lato:wght@100;300;400;700;900&family=Raleway:wght@100;200;300;400;500;600;700;800;900&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Raleway:wght@300;400;600;700&display=swap"
         rel="stylesheet" />
 </head>
 
 <body>
-    <div class="container">
-        <h1>Générateur
-            <bR><span>Euromillions & Lotto</span>
-        </h1>
-        <div class="date"></div>
-
-        <div class="bloc">
-            <div class="blocTop">
-                <img src="ressources/euromillions-logo-primary-vertical.svg" alt="logo Euromillions"
-                    class="LottoImage" />
-                <p class="numerosEur"></p>
-                <p class="numerosEurCompl"></p>
-
+    <div class="page">
+        <header class="hero">
+            <div class="hero-copy">
+                <p class="eyebrow">Tickets rapides</p>
+                <h1>Générateur <span>EuroMillions & Lotto</span></h1>
+                <p class="hero-text">Créez des combinaisons aléatoires, gardez le bon format, puis copiez vos grilles en
+                    un clic.</p>
             </div>
-            <div class="blocMiddle">
-                <button id="button-42">Générer</button>
+            <div class="hero-art">
+                <img src="ressources/euromillions-logo-primary-vertical.svg" alt="Logo Euromillions"
+                    class="hero-logo" />
+                <img src="ressources/lotto-logo-primary.svg" alt="Logo Lotto" class="hero-logo lotto-logo" />
             </div>
+        </header>
 
+        <main class="container">
+            <section class="card control-card">
+                <div class="control-group">
+                    <fieldset class="game-switch">
+                        <legend>Choix du jeu</legend>
+                        <div class="switch-options">
+                            <label class="switch-option">
+                                <input type="radio" name="gameType" value="both" checked />
+                                <span>Combiné</span>
+                            </label>
+                            <label class="switch-option">
+                                <input type="radio" name="gameType" value="euro" />
+                                <span>EuroMillions</span>
+                            </label>
+                            <label class="switch-option">
+                                <input type="radio" name="gameType" value="lotto" />
+                                <span>Lotto</span>
+                            </label>
+                        </div>
+                    </fieldset>
+                </div>
+                <div class="buttons-row">
+                    <button id="generateBtn" class="primary-btn" type="button">Générer</button>
+                    <button id="copyBtn" class="secondary-btn" type="button" disabled>Copier</button>
+                </div>
+                <div class="status">
+                    <span class="date" aria-live="polite"></span>
+                    <span class="message">Les numéros sont générés aléatoirement. Jouez avec responsabilité.</span>
+                </div>
+            </section>
 
-            <div class="loader">
+            <section class="result-grid">
+                <article class="card result-card" id="euromillionsCard">
+                    <div class="card-header">
+                        <img src="ressources/euromillions-logo-primary-vertical.svg" alt="Logo EuroMillions"
+                            class="game-logo" />
+                        <div>
+                            <p class="game-label">EuroMillions</p>
+                            <p class="game-subtitle">5 numéros + 2 étoiles</p>
+                        </div>
+                    </div>
+                    <div class="draw-area">
+                        <div class="numbers" id="euroNumbers" aria-label="Numéros EuroMillions"></div>
+                        <div class="stars" id="euroStars" aria-label="Étoiles EuroMillions"></div>
+                    </div>
+                </article>
+
+                <article class="card result-card" id="lottoCard">
+                    <div class="card-header">
+                        <img src="ressources/lotto-logo-primary.svg" alt="Logo Lotto" class="game-logo" />
+                        <div>
+                            <p class="game-label">Lotto</p>
+                            <p class="game-subtitle">6 numéros</p>
+                        </div>
+                    </div>
+                    <div class="draw-area">
+                        <div class="numbers" id="lottoNumbers" aria-label="Numéros Lotto"></div>
+                    </div>
+                </article>
+            </section>
+
+            <div class="loader hidden" id="loader" aria-hidden="true">
                 <div class="dot"></div>
                 <div class="dot"></div>
                 <div class="dot"></div>
             </div>
 
-
-            <div class="blocBottom">
-                <img src="ressources/lotto-logo-primary.svg" alt="logo Lotto" class="LottoImage" />
-                <p class="numerosLotto"></p>
-
-            </div>
-
-        </div>
-
-
-
-
-        <div class="footer">
-            Spéciale dédicace à mon père Ghislain Vandermeulen né le 12/10/1954 et décédé le 16/02/2014 <br> Et à ma
-            mère Anita Van Buren née le 02/07/1953 et décédée le 04/12/2021
-
-        </div>
-
+            <section class="footer-card">
+                <p class="disclaimer">Astuce : chaque tirage est totalement aléatoire. Ce générateur sert uniquement
+                    de source d'inspiration.</p>
+                <p class="dedication">Spéciale dédicace à Ghislain Vandermeulen et Anita Van Buren.</p>
+            </section>
+        </main>
     </div>
-
-
-
 
     <script src="main.js"></script>
 </body>
