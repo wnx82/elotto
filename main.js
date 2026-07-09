@@ -11,6 +11,7 @@ const lottoNumbersContainer = document.getElementById('lottoNumbers');
 
 const defaultMessage = 'Les numéros sont générés aléatoirement. Jouez avec responsabilité.';
 let lastResults = null;
+let messageTimeout = null;
 
 const gameConfig = {
   euro: { main: { min: 1, max: 50, count: 5 }, stars: { min: 1, max: 12, count: 2 } },
@@ -18,6 +19,21 @@ const gameConfig = {
 };
 
 function getRandomInteger(min, max) {
+  const range = max - min + 1;
+
+  if (window.crypto?.getRandomValues) {
+    const values = new Uint32Array(1);
+    const limit = Math.floor(0x100000000 / range) * range;
+    let value;
+
+    do {
+      window.crypto.getRandomValues(values);
+      value = values[0];
+    } while (value >= limit);
+
+    return min + (value % range);
+  }
+
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
@@ -29,8 +45,18 @@ function getUniqueNumbers(min, max, count) {
   return [...numbers].sort((a, b) => a - b);
 }
 
-function formatBallList(numbers, className) {
-  return numbers.map((value) => `<span class="ball ${className}">${String(value).padStart(2, '0')}</span>`).join('');
+function renderBallList(container, numbers, className) {
+  const fragment = document.createDocumentFragment();
+
+  numbers.forEach((value, index) => {
+    const ball = document.createElement('span');
+    ball.className = `ball ${className}`;
+    ball.textContent = String(value).padStart(2, '0');
+    ball.style.animationDelay = `${index * 35}ms`;
+    fragment.appendChild(ball);
+  });
+
+  container.replaceChildren(fragment);
 }
 
 function updateDate() {
@@ -53,8 +79,8 @@ function renderEuroMillions() {
   const main = getUniqueNumbers(gameConfig.euro.main.min, gameConfig.euro.main.max, gameConfig.euro.main.count);
   const stars = getUniqueNumbers(gameConfig.euro.stars.min, gameConfig.euro.stars.max, gameConfig.euro.stars.count);
 
-  euroNumbersContainer.innerHTML = formatBallList(main, 'main');
-  euroStarsContainer.innerHTML = formatBallList(stars, 'star');
+  renderBallList(euroNumbersContainer, main, 'main');
+  renderBallList(euroStarsContainer, stars, 'star');
 
   return { label: 'EuroMillions', main, stars };
 }
@@ -62,7 +88,7 @@ function renderEuroMillions() {
 function renderLotto() {
   const main = getUniqueNumbers(gameConfig.lotto.main.min, gameConfig.lotto.main.max, gameConfig.lotto.main.count);
 
-  lottoNumbersContainer.innerHTML = formatBallList(main, 'main');
+  renderBallList(lottoNumbersContainer, main, 'main');
 
   return { label: 'Lotto', main };
 }
@@ -74,8 +100,10 @@ function updateVisibility(selectedGame) {
 
 function updateMessage(text, isTemporary = false) {
   message.textContent = text;
+  clearTimeout(messageTimeout);
+
   if (isTemporary) {
-    setTimeout(() => {
+    messageTimeout = setTimeout(() => {
       message.textContent = defaultMessage;
     }, 2200);
   }
@@ -104,9 +132,14 @@ function generateCombination() {
 function handleGenerate() {
   setLoader(true);
   copyBtn.disabled = true;
+  generateBtn.disabled = true;
+  generateBtn.textContent = 'Tirage...';
+
   setTimeout(() => {
     generateCombination();
     setLoader(false);
+    generateBtn.disabled = false;
+    generateBtn.textContent = 'Générer';
   }, 250);
 }
 

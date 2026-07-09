@@ -17,30 +17,42 @@
     <div class="page">
         <header class="hero">
             <div class="hero-copy">
-                <p class="eyebrow">Application de génération de tickets</p>
+                <p class="eyebrow">Tickets rapides</p>
                 <h1>Générateur <span>EuroMillions & Lotto</span></h1>
-                <p class="hero-text">Créez des combinaisons aléatoires pour l'EuroMillions et le Lotto. Cliquez, copiez
-                    et utilisez-les comme source d'inspiration.</p>
+                <p class="hero-text">Créez des combinaisons aléatoires, gardez le bon format, puis copiez vos grilles en
+                    un clic.</p>
             </div>
             <div class="hero-art">
                 <img src="ressources/euromillions-logo-primary-vertical.svg" alt="Logo Euromillions"
                     class="hero-logo" />
+                <img src="ressources/lotto-logo-primary.svg" alt="Logo Lotto" class="hero-logo lotto-logo" />
             </div>
         </header>
 
         <main class="container">
             <section class="card control-card">
                 <div class="control-group">
-                    <fieldset>
+                    <fieldset class="game-switch">
                         <legend>Choix du jeu</legend>
-                        <label><input type="radio" name="gameType" value="both" checked /> EuroMillions + Lotto</label>
-                        <label><input type="radio" name="gameType" value="euro" /> EuroMillions seul</label>
-                        <label><input type="radio" name="gameType" value="lotto" /> Lotto seul</label>
+                        <div class="switch-options">
+                            <label class="switch-option">
+                                <input type="radio" name="gameType" value="both" checked />
+                                <span>Combiné</span>
+                            </label>
+                            <label class="switch-option">
+                                <input type="radio" name="gameType" value="euro" />
+                                <span>EuroMillions</span>
+                            </label>
+                            <label class="switch-option">
+                                <input type="radio" name="gameType" value="lotto" />
+                                <span>Lotto</span>
+                            </label>
+                        </div>
                     </fieldset>
                 </div>
                 <div class="buttons-row">
-                    <button id="generateBtn" class="primary-btn">Générer une combinaison</button>
-                    <button id="copyBtn" class="secondary-btn" disabled>Copier les résultats</button>
+                    <button id="generateBtn" class="primary-btn" type="button">Générer</button>
+                    <button id="copyBtn" class="secondary-btn" type="button" disabled>Copier</button>
                 </div>
                 <div class="status">
                     <span class="date" aria-live="polite"></span>
@@ -58,8 +70,10 @@
                             <p class="game-subtitle">5 numéros + 2 étoiles</p>
                         </div>
                     </div>
-                    <div class="numbers" id="euroNumbers" aria-label="Numéros EuroMillions"></div>
-                    <div class="stars" id="euroStars" aria-label="Étoiles EuroMillions"></div>
+                    <div class="draw-area">
+                        <div class="numbers" id="euroNumbers" aria-label="Numéros EuroMillions"></div>
+                        <div class="stars" id="euroStars" aria-label="Étoiles EuroMillions"></div>
+                    </div>
                 </article>
 
                 <article class="card result-card" id="lottoCard">
@@ -70,7 +84,9 @@
                             <p class="game-subtitle">6 numéros</p>
                         </div>
                     </div>
-                    <div class="numbers" id="lottoNumbers" aria-label="Numéros Lotto"></div>
+                    <div class="draw-area">
+                        <div class="numbers" id="lottoNumbers" aria-label="Numéros Lotto"></div>
+                    </div>
                 </article>
             </section>
 
